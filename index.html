@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Tool Sender</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f2f2f2;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 60px auto;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 30px 40px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            font-size: 15px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #0078d7;
+            box-shadow: 0 0 3px #0078d7;
+        }
+
+        .buttons {
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 15px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        #sendButton {
+            background-color: #0078d7;
+            color: white;
+        }
+
+        #voiceButton {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        #stopVoiceButton {
+            background-color: #d9534f;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        #responseContainer {
+            margin-top: 25px;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+        }
+
+        #responseText {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            font-size: 14px;
+            color: #333;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        #loadingIndicator {
+            text-align: center;
+            color: #777;
+            margin-bottom: 10px;
+        }
+
+        #loadingIndicator span {
+            display: inline-block;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.2; }
+            50% { opacity: 1; }
+            100% { opacity: 0.2; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MCP Tool Sender</h1>
+        <p>Type or speak a command, and the AI will handle it.</p>
+
+        <textarea id="commandInput" placeholder="Example: Fetch latest AI news and send it to sam@example.com"></textarea>
+
+        <div class="buttons">
+            <button id="voiceButton">🎙️ Speak</button>
+            <button id="sendButton">🚀 Send</button>
+            <button id="stopVoiceButton">🛑 Stop Voice</button>
+        </div>
+
+        <div id="responseContainer">
+            <div id="loadingIndicator" class="hidden">Processing<span>...</span></div>
+            <div id="responseText"></div>
+        </div>
+    </div>
+
+    <script>
+        const synth = window.speechSynthesis;
+        let recognition;
+
+        // 🎤 Voice input setup
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = (event) => {
+                document.getElementById('commandInput').value = event.results[0][0].transcript;
+            };
+
+            recognition.onerror = (event) => {
+                alert('Voice input error: ' + event.error);
+            };
+        }
+
+        document.getElementById('voiceButton').addEventListener('click', () => {
+            if (recognition) recognition.start();
+        });
+
+        // 🚀 Send button logic
+        document.getElementById('sendButton').addEventListener('click', async () => {
+            const commandInput = document.getElementById('commandInput');
+            const responseText = document.getElementById('responseText');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+
+            synth.cancel();
+            responseText.textContent = '';
+            loadingIndicator.classList.remove('hidden');
+
+            const userRequest = commandInput.value;
+            const payload = { request: userRequest };
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/mcp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                loadingIndicator.classList.add('hidden');
+
+                if (data.status === 'success') {
+                    responseText.textContent = data.response;
+                    speakText(data.response);
+                } else {
+                    responseText.textContent = data.response;
+                    speakText(data.response);
+                }
+            } catch (error) {
+                loadingIndicator.classList.add('hidden');
+                responseText.textContent = `Client-side error: ${error.message}. Ensure Python server is running.`;
+            }
+        });
+
+        // 🔊 Speak text
+        function speakText(text) {
+            if (!text) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            utterance.lang = 'en-US';
+            synth.speak(utterance);
+        }
+
+        // 🛑 Stop speech
+        document.getElementById('stopVoiceButton').addEventListener('click', () => {
+            synth.cancel();
+        });
+    </script>
+</body>
+</html>

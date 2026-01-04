@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+
+# Secrets
+credentials.json
+token.pickle
+.env
+
+# OS
+.DS_Store

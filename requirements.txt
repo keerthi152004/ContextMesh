@@ -1,0 +1,7 @@
+google-auth-oauthlib
+google-auth
+google-api-python-client
+openai
+flask
+flask-cors
+requests
